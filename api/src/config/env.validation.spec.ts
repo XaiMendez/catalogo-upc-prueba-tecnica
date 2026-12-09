@@ -13,6 +13,19 @@ describe('validateEnv', () => {
     expect(validateEnv(valid).API_PORT).toBe(3000);
   });
 
+  it('acepta JWT_EXPIRES_IN_SECONDS opcional y lo convierte a número', () => {
+    expect(validateEnv(valid).JWT_EXPIRES_IN_SECONDS).toBeUndefined();
+    expect(validateEnv({ ...valid, JWT_EXPIRES_IN_SECONDS: '900' }).JWT_EXPIRES_IN_SECONDS).toBe(
+      900,
+    );
+  });
+
+  it('rechaza una expiración menor a 60 segundos', () => {
+    expect(() => validateEnv({ ...valid, JWT_EXPIRES_IN_SECONDS: '10' })).toThrow(
+      'JWT_EXPIRES_IN_SECONDS',
+    );
+  });
+
   it('rechaza un JWT_SECRET demasiado corto', () => {
     expect(() => validateEnv({ ...valid, JWT_SECRET: 'corto' })).toThrow('JWT_SECRET');
   });
