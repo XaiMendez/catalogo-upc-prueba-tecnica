@@ -27,6 +27,11 @@ export class EnvironmentVariables {
   @MinLength(16)
   JWT_SECRET!: string;
 
+  @IsOptional()
+  @IsInt()
+  @Min(60)
+  JWT_EXPIRES_IN_SECONDS?: number;
+
   @IsIn(['true', 'false'])
   EXPOSE_ERROR_DETAILS!: string;
 
