@@ -16,6 +16,18 @@ docker compose up -d
 docker compose ps   # el servicio db debe aparecer como (healthy)
 ```
 
+## Migraciones
+
+Con la base de datos arriba:
+
+```bash
+cd api
+npm install
+npm run migration:run      # crea el esquema
+npm run migration:revert   # revierte la última migración
+npm run test:e2e           # prueba el esquema contra PostgreSQL real
+```
+
 ## API, Front, carga inicial y pruebas
 
 Se documentan cuando existan (fases 2 a 6 del plan).
