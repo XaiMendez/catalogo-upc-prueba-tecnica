@@ -92,7 +92,9 @@ describe('esquema de la base de datos (PostgreSQL real)', () => {
   });
 
   it('rechaza un nombre de usuario repetido', async () => {
-    await db.query(`INSERT INTO users (username, password_hash, role) VALUES ('u@b', 'h', 'admin')`);
+    await db.query(
+      `INSERT INTO users (username, password_hash, role) VALUES ('u@b', 'h', 'admin')`,
+    );
     await expect(
       db.query(`INSERT INTO users (username, password_hash, role) VALUES ('u@b', 'h', 'manager')`),
     ).rejects.toMatchObject({ driverError: { code: UNIQUE_VIOLATION } });
