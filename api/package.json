@@ -13,7 +13,8 @@
     "test:e2e": "jest --config ./test/jest-e2e.json --runInBand",
     "format:check": "prettier --check \"{src,test}/**/*.ts\"",
     "migration:run": "node --env-file=../.env node_modules/typeorm/cli-ts-node-commonjs.js migration:run -d src/database/data-source.ts",
-    "migration:revert": "node --env-file=../.env node_modules/typeorm/cli-ts-node-commonjs.js migration:revert -d src/database/data-source.ts"
+    "migration:revert": "node --env-file=../.env node_modules/typeorm/cli-ts-node-commonjs.js migration:revert -d src/database/data-source.ts",
+    "load": "ts-node src/loader/load.cli.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",

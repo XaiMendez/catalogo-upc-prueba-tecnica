@@ -21,7 +21,7 @@ La clave natural es el UPC.
 
 | Tema | PDF | Decisión | Motivo |
 |---|---|---|---|
-| Contraseñas | Legibles desde la BD | bcrypt | No se guardan secretos reversibles |
+| Contraseñas | Legibles desde la BD | scrypt (`node:crypto`) con sal aleatoria | No se guardan secretos reversibles y no añade dependencias |
 | `X-Jwt-Secret` | La API usa el que llega | Se valida contra el del servidor | Evita que cualquiera firme un token admin |
 | Carga | "Todas las filas tal como vienen" | Solo las válidas, con reporte de rechazos | Las filas inválidas violan el UPC único y los campos obligatorios |
 | Errores | Detalle técnico completo | Activado por `EXPOSE_ERROR_DETAILS`, sin secretos | Cumple la prueba sin filtrar credenciales |

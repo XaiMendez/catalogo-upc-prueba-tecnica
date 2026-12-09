@@ -1,23 +1,13 @@
-import { DataSource } from 'typeorm';
-import { buildDataSourceOptions } from '../src/database/data-source-options';
-
-const TEST_DATABASE = 'productos_upc_test';
-const BASE_URL =
-  process.env.DATABASE_URL ?? 'postgresql://prueba:prueba123@localhost:5432/productos_upc';
+import type { DataSource } from 'typeorm';
+import { createTestDatabase, type TestDatabase } from './support/test-database';
 
 // Códigos de error de PostgreSQL, tomados de la documentación oficial.
 const UNIQUE_VIOLATION = '23505';
 const FOREIGN_KEY_VIOLATION = '23503';
 const CHECK_VIOLATION = '23514';
 
-function urlFor(database: string): string {
-  const url = new URL(BASE_URL);
-  url.pathname = `/${database}`;
-  return url.toString();
-}
-
 describe('esquema de la base de datos (PostgreSQL real)', () => {
-  let admin: DataSource;
+  let testDatabase: TestDatabase;
   let db: DataSource;
 
   function insertProduct(upc: string, category: string, subcategory: string): Promise<unknown> {
@@ -39,13 +29,8 @@ describe('esquema de la base de datos (PostgreSQL real)', () => {
   }
 
   beforeAll(async () => {
-    admin = new DataSource({ type: 'postgres', url: BASE_URL });
-    await admin.initialize();
-    await admin.query(`DROP DATABASE IF EXISTS ${TEST_DATABASE} WITH (FORCE)`);
-    await admin.query(`CREATE DATABASE ${TEST_DATABASE}`);
-    db = new DataSource(buildDataSourceOptions(urlFor(TEST_DATABASE)));
-    await db.initialize();
-    await db.runMigrations();
+    testDatabase = await createTestDatabase('productos_upc_test_schema');
+    db = testDatabase.dataSource;
     await db.query(`INSERT INTO categories (code) VALUES ('BEB'), ('LAC')`);
     await db.query(
       `INSERT INTO subcategories (code, category_code) VALUES ('BEB-JUG', 'BEB'), ('LAC-LEC', 'LAC')`,
@@ -53,9 +38,7 @@ describe('esquema de la base de datos (PostgreSQL real)', () => {
   });
 
   afterAll(async () => {
-    await db.destroy();
-    await admin.query(`DROP DATABASE IF EXISTS ${TEST_DATABASE} WITH (FORCE)`);
-    await admin.destroy();
+    await testDatabase.drop();
   });
 
   it('crea las cuatro tablas del modelo', async () => {
