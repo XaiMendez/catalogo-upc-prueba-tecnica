@@ -28,7 +28,29 @@ npm run migration:revert   # revierte la última migración
 npm run test:e2e           # prueba el esquema contra PostgreSQL real
 ```
 
-## API, Front, carga inicial y pruebas
+## Carga inicial
+
+Con la base de datos arriba y las migraciones aplicadas:
+
+```bash
+cd api
+npm run load                               # por comando
+curl -X POST http://localhost:3000/load    # o por endpoint (API en marcha, sin token)
+```
+
+La carga es idempotente: repetirla no duplica datos. Devuelve un resumen con los registros
+creados, actualizados e iguales, las filas rechazadas (con el motivo), los UPC repetidos
+resueltos y los avisos. Con `data/productos.csv` da 112 productos, 5 categorías,
+17 subcategorías y 5 filas rechazadas.
+
+Crea los usuarios de prueba (contraseñas guardadas con hash, nunca en claro):
+
+| Usuario | Contraseña | Rol |
+|---|---|---|
+| `admin@prueba.local` | `Admin123!` | admin |
+| `manager@prueba.local` | `Manager123!` | manager |
+
+## API, Front y pruebas
 
 Se documentan cuando existan (fases 2 a 6 del plan).
 
