@@ -1,5 +1,14 @@
 import { plainToInstance } from 'class-transformer';
-import { IsIn, IsInt, IsString, Max, Min, MinLength, validateSync } from 'class-validator';
+import {
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  Min,
+  MinLength,
+  validateSync,
+} from 'class-validator';
 
 export class EnvironmentVariables {
   @IsIn(['development', 'test', 'production'])
@@ -20,6 +29,10 @@ export class EnvironmentVariables {
 
   @IsIn(['true', 'false'])
   EXPOSE_ERROR_DETAILS!: string;
+
+  @IsOptional()
+  @IsString()
+  CSV_PATH?: string;
 }
 
 export function validateEnv(config: Record<string, unknown>): EnvironmentVariables {
