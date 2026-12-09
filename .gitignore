@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.next/
+coverage/
+*.log
+.DS_Store
+.idea/
+.vscode/
+# .env se versiona a propósito: la prueba exige entregarlo con valores de prueba.
