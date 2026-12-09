@@ -10,7 +10,10 @@
     "format": "prettier --write \"{src,test}/**/*.ts\"",
     "test": "jest",
     "test:cov": "jest --coverage",
-    "test:e2e": "jest --config ./test/jest-e2e.json --runInBand"
+    "test:e2e": "jest --config ./test/jest-e2e.json --runInBand",
+    "format:check": "prettier --check \"{src,test}/**/*.ts\"",
+    "migration:run": "node --env-file=../.env node_modules/typeorm/cli-ts-node-commonjs.js migration:run -d src/database/data-source.ts",
+    "migration:revert": "node --env-file=../.env node_modules/typeorm/cli-ts-node-commonjs.js migration:revert -d src/database/data-source.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",
@@ -65,5 +68,8 @@
     "setupFiles": [
       "reflect-metadata"
     ]
+  },
+  "engines": {
+    "node": ">=20"
   }
 }
