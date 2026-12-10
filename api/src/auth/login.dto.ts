@@ -1,5 +1,6 @@
 import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
 
+/** Parámetros de `GET /auth/login?username=...&password=...` (así lo define la prueba). */
 export class LoginDto {
   @IsString()
   @IsNotEmpty()

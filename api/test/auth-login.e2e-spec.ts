@@ -12,7 +12,7 @@ import { createTestDatabase, type TestDatabase } from './support/test-database';
 
 const SECRET = 'secreto-de-prueba-1234567890';
 
-describe('POST /auth/login (PostgreSQL real)', () => {
+describe('GET /auth/login (PostgreSQL real)', () => {
   let testDatabase: TestDatabase;
   let app: INestApplication;
 
@@ -30,7 +30,7 @@ describe('POST /auth/login (PostgreSQL real)', () => {
         ConfigModule.forRoot({
           isGlobal: true,
           ignoreEnvFile: true,
-          load: [() => ({ JWT_SECRET: SECRET, JWT_EXPIRES_IN_SECONDS: 900 })],
+          load: [() => ({ JWT_SECRET: SECRET })],
         }),
         TypeOrmModule.forRoot(buildDataSourceOptions(testDatabase.url)),
         AuthModule,
@@ -48,41 +48,47 @@ describe('POST /auth/login (PostgreSQL real)', () => {
     await testDatabase.drop();
   });
 
-  it('devuelve 200 y un token válido con el rol del usuario', async () => {
-    const response = await request(app.getHttpServer())
-      .post('/auth/login')
-      .send({ username: 'manager@prueba.local', password: 'Manager123!' })
-      .expect(200);
+  const login = (username: unknown, password: unknown, secret: string | undefined = SECRET) => {
+    const req = request(app.getHttpServer()).get('/auth/login').query({ username, password });
+    return secret === undefined ? req : req.set('X-Jwt-Secret', secret);
+  };
 
-    expect(response.body).toMatchObject({
-      tokenType: 'Bearer',
-      expiresIn: 900,
-      user: { username: 'manager@prueba.local', role: 'manager' },
-    });
-    expect(verifyToken(response.body.token, SECRET)).toMatchObject({ role: 'manager' });
-    expect(JSON.stringify(response.body)).not.toContain('password');
+  it('devuelve 200 con { accessToken } y el rol dentro del token', async () => {
+    const response = await login('manager@prueba.local', 'Manager123!').expect(200);
+
+    expect(Object.keys(response.body)).toEqual(['accessToken']);
+    expect(verifyToken(response.body.accessToken, SECRET)).toMatchObject({ role: 'manager' });
+    expect(JSON.stringify(response.body)).not.toContain('Manager123');
   });
 
-  it('devuelve 401 con una contraseña incorrecta', async () => {
-    await request(app.getHttpServer())
-      .post('/auth/login')
-      .send({ username: 'admin@prueba.local', password: 'incorrecta' })
-      .expect(401);
+  it('el token no expira', async () => {
+    const response = await login('admin@prueba.local', 'Admin123!').expect(200);
+    expect(verifyToken(response.body.accessToken, SECRET).exp).toBeUndefined();
   });
 
-  it('devuelve 401 con un usuario inexistente', async () => {
-    await request(app.getHttpServer())
-      .post('/auth/login')
-      .send({ username: 'nadie@prueba.local', password: 'Admin123!' })
-      .expect(401);
+  it('funciona sin X-Jwt-Secret usando el secreto del servidor', async () => {
+    await login('admin@prueba.local', 'Admin123!', undefined).expect(200);
+  });
+
+  it('devuelve 401 indicando que la contraseña es incorrecta', async () => {
+    const response = await login('admin@prueba.local', 'incorrecta').expect(401);
+    expect(response.body.message).toBe('Incorrect password');
+  });
+
+  it('devuelve 401 indicando que el usuario no existe', async () => {
+    const response = await login('nadie@prueba.local', 'Admin123!').expect(401);
+    expect(response.body.message).toBe('User does not exist');
+  });
+
+  it('devuelve 401 con un X-Jwt-Secret distinto al del servidor', async () => {
+    await login('admin@prueba.local', 'Admin123!', 'otro-secreto-distinto').expect(401);
   });
 
   it.each([
-    ['sin cuerpo', {}],
-    ['con campos vacíos', { username: '', password: '' }],
-    ['con campos de más', { username: 'a', password: 'b', role: 'admin' }],
-    ['con tipos incorrectos', { username: 1, password: { $ne: null } }],
-  ])('devuelve 400 %s', async (_name, body) => {
-    await request(app.getHttpServer()).post('/auth/login').send(body).expect(400);
+    ['sin parámetros', undefined, undefined],
+    ['con campos vacíos', '', ''],
+    ['con tipos incorrectos', ['a', 'b'], { $ne: 1 }],
+  ])('devuelve 400 %s', async (_name, username, password) => {
+    await login(username, password).expect(400);
   });
 });

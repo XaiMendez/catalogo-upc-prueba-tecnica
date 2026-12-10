@@ -26,6 +26,13 @@ describe('jwt', () => {
     });
   });
 
+  it('emite un token que no expira cuando no se indica duración', () => {
+    const token = signToken(PAYLOAD, SECRET, undefined, NOW);
+    const verified = verifyToken(token, SECRET, NOW + 10 * 365 * 24 * 3600);
+    expect(verified).toEqual({ ...PAYLOAD, iat: NOW });
+    expect(verified.exp).toBeUndefined();
+  });
+
   it('tiene tres partes y no incluye datos sensibles en claro', () => {
     const token = signToken(PAYLOAD, SECRET, 3600, NOW);
     expect(token.split('.')).toHaveLength(3);
