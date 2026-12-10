@@ -6,6 +6,7 @@ const BASE_URL =
 
 export interface TestDatabase {
   dataSource: DataSource;
+  url: string;
   drop: () => Promise<void>;
 }
 
@@ -24,6 +25,7 @@ export async function createTestDatabase(name: string): Promise<TestDatabase> {
 
   return {
     dataSource,
+    url: url.toString(),
     drop: async () => {
       await dataSource.destroy();
       await admin.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
