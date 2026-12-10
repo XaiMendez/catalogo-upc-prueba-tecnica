@@ -64,4 +64,4 @@ CRUD de categorías y subcategorías, administración de usuarios.
 ## Con más tiempo
 
 Expiración y revocación de tokens, `POST /auth/login`, `DELETE` como única vía de
-borrado, rate limiting, paginación del listado y despliegue.
+borrado, rate limiting, paginación del listado, documentación OpenAPI (Swagger) y despliegue.
