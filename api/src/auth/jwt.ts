@@ -9,7 +9,8 @@ export interface TokenPayload {
 
 export interface VerifiedToken extends TokenPayload {
   iat: number;
-  exp: number;
+  /** Ausente cuando el token no expira (lo que pide la prueba). */
+  exp?: number;
 }
 
 export type TokenErrorReason = 'malformed' | 'invalid-signature' | 'expired';
@@ -28,14 +29,18 @@ const sign = (data: string, secret: string): Buffer =>
   createHmac('sha256', secret).update(data).digest();
 const nowInSeconds = (): number => Math.floor(Date.now() / 1000);
 
-/** Firma un JWT HS256. `now` (en segundos) se puede inyectar para probar la expiración. */
+/**
+ * Firma un JWT HS256. Sin `expiresInSeconds` el token no expira. `now` (en segundos)
+ * se puede inyectar para probar la expiración.
+ */
 export function signToken(
   payload: TokenPayload,
   secret: string,
-  expiresInSeconds: number,
+  expiresInSeconds?: number,
   now: number = nowInSeconds(),
 ): string {
-  const body = encode({ ...payload, iat: now, exp: now + expiresInSeconds });
+  const exp = expiresInSeconds === undefined ? {} : { exp: now + expiresInSeconds };
+  const body = encode({ ...payload, iat: now, ...exp });
   const data = `${encode(HEADER)}.${body}`;
   return `${data}.${sign(data, secret).toString('base64url')}`;
 }
@@ -84,11 +89,11 @@ export function verifyToken(
     typeof role !== 'string' ||
     !ROLES.includes(role) ||
     typeof iat !== 'number' ||
-    typeof exp !== 'number'
+    (exp !== undefined && typeof exp !== 'number')
   ) {
     throw new TokenError('malformed');
   }
-  if (exp <= now) {
+  if (exp !== undefined && exp <= now) {
     throw new TokenError('expired');
   }
   return { sub, username, role: role as UserRole, iat, exp };

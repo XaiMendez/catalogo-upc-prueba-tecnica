@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, Post } from '@nestjs/common';
+import { Controller, Get, Headers, Query } from '@nestjs/common';
 import { AuthService, type LoginResult } from './auth.service';
 import { LoginDto } from './login.dto';
 
@@ -6,9 +6,12 @@ import { LoginDto } from './login.dto';
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
-  @Post('login')
-  @HttpCode(200)
-  login(@Body() dto: LoginDto): Promise<LoginResult> {
-    return this.auth.login(dto.username, dto.password);
+  /** GET con credenciales en la URL: lo impone el enunciado y se documenta como riesgo aceptado. */
+  @Get('login')
+  login(
+    @Query() query: LoginDto,
+    @Headers('x-jwt-secret') jwtSecret?: string,
+  ): Promise<LoginResult> {
+    return this.auth.login(query.username, query.password, jwtSecret);
   }
 }

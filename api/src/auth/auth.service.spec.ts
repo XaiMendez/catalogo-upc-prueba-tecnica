@@ -8,13 +8,25 @@ import { verifyToken } from './jwt';
 
 const SECRET = 'secreto-de-prueba-1234567890';
 
-function buildService(user: User | null, env: Record<string, number | string> = {}): AuthService {
+function buildService(user: User | null, env: Record<string, number> = {}): AuthService {
   const users = { findOne: jest.fn().mockResolvedValue(user) } as unknown as Repository<User>;
   const config = {
-    get: (key: string, fallback?: unknown) => env[key] ?? fallback,
+    get: (key: string) => env[key],
     getOrThrow: () => SECRET,
   } as unknown as ConfigService;
   return new AuthService(users, config);
+}
+
+async function messageOf(promise: Promise<unknown>): Promise<string> {
+  try {
+    await promise;
+  } catch (error) {
+    if (error instanceof UnauthorizedException) {
+      return error.message;
+    }
+    throw error;
+  }
+  throw new Error('Se esperaba un 401');
 }
 
 describe('AuthService.login', () => {
@@ -29,46 +41,51 @@ describe('AuthService.login', () => {
     };
   });
 
-  it('devuelve un token válido con el usuario y su rol', async () => {
+  it('devuelve solo { accessToken } con un token válido que incluye el rol', async () => {
     const result = await buildService(admin).login('admin@prueba.local', 'Admin123!');
 
-    expect(result).toMatchObject({
-      tokenType: 'Bearer',
-      expiresIn: 3600,
-      user: { username: 'admin@prueba.local', role: 'admin' },
-    });
-    expect(verifyToken(result.token, SECRET)).toMatchObject({
+    expect(Object.keys(result)).toEqual(['accessToken']);
+    expect(verifyToken(result.accessToken, SECRET)).toMatchObject({
       sub: 7,
       username: 'admin@prueba.local',
       role: 'admin',
     });
   });
 
-  it('usa la expiración configurada', async () => {
-    const result = await buildService(admin, { JWT_EXPIRES_IN_SECONDS: 900 }).login(
+  it('emite un token sin expiración por defecto', async () => {
+    const { accessToken } = await buildService(admin).login('admin@prueba.local', 'Admin123!');
+    expect(verifyToken(accessToken, SECRET).exp).toBeUndefined();
+  });
+
+  it('expira si se configura JWT_EXPIRES_IN_SECONDS', async () => {
+    const { accessToken } = await buildService(admin, { JWT_EXPIRES_IN_SECONDS: 900 }).login(
       'admin@prueba.local',
       'Admin123!',
     );
-    const { iat, exp } = verifyToken(result.token, SECRET);
-    expect(result.expiresIn).toBe(900);
-    expect(exp - iat).toBe(900);
+    const { iat, exp } = verifyToken(accessToken, SECRET);
+    expect((exp ?? 0) - iat).toBe(900);
   });
 
-  it('rechaza una contraseña incorrecta', async () => {
-    await expect(buildService(admin).login('admin@prueba.local', 'mala')).rejects.toThrow(
-      UnauthorizedException,
+  it('acepta X-Jwt-Secret cuando coincide con el del servidor', async () => {
+    await expect(
+      buildService(admin).login('admin@prueba.local', 'Admin123!', SECRET),
+    ).resolves.toHaveProperty('accessToken');
+  });
+
+  it('rechaza un X-Jwt-Secret distinto: el cliente no elige con qué secreto se firma', async () => {
+    const message = await messageOf(
+      buildService(admin).login('admin@prueba.local', 'Admin123!', 'secreto-del-cliente-123'),
     );
+    expect(message).toBe('Invalid JWT secret');
   });
 
-  it('rechaza un usuario inexistente con el mismo mensaje que una contraseña incorrecta', async () => {
-    const wrongPassword = await buildService(admin)
-      .login('admin@prueba.local', 'mala')
-      .catch((error: UnauthorizedException) => error.message);
-    const unknownUser = await buildService(null)
-      .login('nadie@prueba.local', 'Admin123!')
-      .catch((error: UnauthorizedException) => error.message);
+  it('indica que el usuario no existe', async () => {
+    const message = await messageOf(buildService(null).login('nadie@prueba.local', 'x'));
+    expect(message).toBe('User does not exist');
+  });
 
-    expect(unknownUser).toBe('Invalid credentials');
-    expect(unknownUser).toBe(wrongPassword);
+  it('indica que la contraseña es incorrecta', async () => {
+    const message = await messageOf(buildService(admin).login('admin@prueba.local', 'mala'));
+    expect(message).toBe('Incorrect password');
   });
 });

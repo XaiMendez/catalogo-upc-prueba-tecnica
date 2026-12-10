@@ -19,6 +19,9 @@ export class AuthGuard implements CanActivate {
 
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    if (request.user) {
+      return true;
+    }
     const secret = this.config.getOrThrow<string>('JWT_SECRET');
 
     const secretHeader = request.headers['x-jwt-secret'];
