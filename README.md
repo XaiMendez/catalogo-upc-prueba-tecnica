@@ -2,8 +2,9 @@
 
 Prueba técnica full-stack: API en NestJS, Front en Next.js y PostgreSQL.
 
-> Estado: la API está completa (carga, autenticación, catálogo y productos). El Front y
-> `/health` se documentan aquí cuando existan (fases 5 y 6 de `ia/planes/plan-inicial.md`).
+> Estado: API completa (carga, autenticación, catálogo y productos) y Front con login, listado,
+> detalle, formulario y eliminación. Falta `/health` y el cierre de la documentación (fase 6 de
+> `ia/planes/plan-inicial.md`).
 
 ## Requisitos
 
@@ -22,9 +23,29 @@ npm install
 npm run migration:run      # crea el esquema
 npm run load               # carga inicial desde data/productos.csv
 npm run start:dev          # API en http://localhost:3000
+
+# 3. Front (en otra terminal)
+cd web
+npm install
+npm run dev                # Front en http://localhost:3001
 ```
 
-El Front (puerto 3001) se añade en la fase 5.
+El Front lee `NEXT_PUBLIC_API_URL` y `NEXT_PUBLIC_JWT_SECRET` del `.env` de la raíz y envía el
+secreto en el header `X-Jwt-Secret` en cada petición. Entra con `admin@prueba.local` o
+`manager@prueba.local` (ver credenciales abajo).
+
+## Front
+
+- **Login y logout:** el token se guarda en `localStorage` y se descarta al cerrar sesión.
+- **Listado:** tabla con descripción, UPC, categoría, subcategoría, fecha de alta y de modificación,
+  con búsqueda. El detalle de cada producto está en `/products/:id`.
+- **Admin:** crear, editar y eliminar (con confirmación). El UPC repetido se avisa antes de enviar,
+  revisando el listado completo, y también si la API responde 409.
+- **Formulario:** categoría y subcategoría se eligen de listas; al cambiar la categoría se recargan
+  las subcategorías y se limpia la selección. Alta, modificación y usuarios se muestran y se envían.
+- **Manager:** solo ve el listado y el detalle; no aparecen crear, editar ni eliminar, y la API
+  responde 403 si lo intenta directamente.
+- El token va en `Authorization` en las consultas y en el body (`token`) al crear, editar y eliminar.
 
 ## Carga inicial
 
