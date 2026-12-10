@@ -2,9 +2,8 @@
 
 Prueba técnica full-stack: API en NestJS, Front en Next.js y PostgreSQL.
 
-> Estado: API completa (carga, autenticación, catálogo y productos) y Front con login, listado,
-> detalle, formulario y eliminación. Falta `/health` y el cierre de la documentación (fase 6 de
-> `ia/planes/plan-inicial.md`).
+> Estado: API completa (carga, autenticación, catálogo, productos y `/health`) y Front con login,
+> listado, detalle, formulario y eliminación.
 
 ## Requisitos
 
@@ -61,6 +60,23 @@ actualizados e iguales, las filas rechazadas con su motivo, los UPC repetidos re
 los avisos. Con `data/productos.csv` da 112 productos, 5 categorías, 17 subcategorías y
 5 filas rechazadas (ver «Supuestos y decisiones»).
 
+## Salud y Docker
+
+`GET /health` responde 200 con `{ status: "ok", database: { status: "up", latencyMs }, uptimeSeconds,
+timestamp }` y 503 con `status: "error"` si la base de datos no responde en 2 segundos. Es público
+porque lo usa el healthcheck de Docker.
+
+La API también puede correr en un contenedor, con el healthcheck definido en `docker-compose.yml`
+(perfil `app`, para que `docker compose up -d` siga levantando solo la base de datos):
+
+```bash
+docker compose --profile app up -d --build
+docker compose ps                         # api y db deben aparecer como (healthy)
+curl -X POST http://localhost:3000/load   # carga inicial; las migraciones corren al arrancar
+```
+
+No la levantes junto a `npm run start:dev`: ambas usan el puerto 3000.
+
 ## Credenciales y ejemplo de login
 
 | Usuario | Contraseña | Rol |
@@ -94,6 +110,7 @@ aunque también se acepta `Authorization`.
 | GET | `/categories` | Lista las categorías | Sí | admin, manager |
 | GET | `/categories/:code/subcategories` | Subcategorías de una categoría | Sí | admin, manager |
 | POST | `/load` | Carga inicial | No | — |
+| GET | `/health` | Estado de la API y de la base de datos (200 o 503) | No | — |
 
 Cuerpo de `POST` y `PUT`/`PATCH` (obligatorios: `upcCode`, `categoryCode`, `subCategoryCode`):
 
@@ -140,8 +157,9 @@ npm run migration:revert   # revierte la última migración
 
 `.env` está versionado a propósito, porque la prueba lo exige, y solo contiene valores de
 prueba. Las variables que usa la API: `DATABASE_URL`, `API_PORT`, `JWT_SECRET`,
-`EXPOSE_ERROR_DETAILS` y, opcionales, `CSV_PATH` y `JWT_EXPIRES_IN_SECONDS` (sin ella el
-token no expira, como pide la prueba).
+`EXPOSE_ERROR_DETAILS` y, opcionales, `CSV_PATH`, `RUN_MIGRATIONS` (aplica las migraciones al
+arrancar, lo usa el contenedor) y `JWT_EXPIRES_IN_SECONDS` (sin ella el token no expira, como pide
+la prueba).
 
 ## Supuestos y decisiones
 

@@ -6,6 +6,7 @@ import { CatalogModule } from './catalog/catalog.module';
 import { AllExceptionsFilter } from './common/all-exceptions.filter';
 import { validateEnv } from './config/env.validation';
 import { DatabaseModule } from './database/database.module';
+import { HealthModule } from './health/health.module';
 import { LoaderModule } from './loader/loader.module';
 import { ProductsModule } from './products/products.module';
 
@@ -17,6 +18,7 @@ import { ProductsModule } from './products/products.module';
       validate: validateEnv,
     }),
     DatabaseModule,
+    HealthModule,
     LoaderModule,
     AuthModule,
     CatalogModule,
