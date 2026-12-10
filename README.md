@@ -112,6 +112,11 @@ aunque también se acepta `Authorization`.
 | POST | `/load` | Carga inicial | No | — |
 | GET | `/health` | Estado de la API y de la base de datos (200 o 503) | No | — |
 
+**Colección de Postman:** importa `docs/postman/catalogo-upc.postman_collection.json` (también sirve en
+Insomnia). Ejecuta primero *Auth > Login admin*, que guarda el token; todas las peticiones envían
+`X-Jwt-Secret` y, en crear, editar y eliminar, el token va en el body. Las variables `baseUrl` y
+`jwtSecret` se cambian en la propia colección.
+
 Cuerpo de `POST` y `PUT`/`PATCH` (obligatorios: `upcCode`, `categoryCode`, `subCategoryCode`):
 
 ```json
