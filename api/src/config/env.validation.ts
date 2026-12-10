@@ -38,6 +38,10 @@ export class EnvironmentVariables {
   @IsOptional()
   @IsString()
   CSV_PATH?: string;
+
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  RUN_MIGRATIONS?: string;
 }
 
 export function validateEnv(config: Record<string, unknown>): EnvironmentVariables {

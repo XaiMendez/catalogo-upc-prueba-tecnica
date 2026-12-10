@@ -9,6 +9,7 @@ import { buildDataSourceOptions } from './data-source-options';
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
         ...buildDataSourceOptions(config.getOrThrow<string>('DATABASE_URL')),
+        migrationsRun: config.get<string>('RUN_MIGRATIONS') === 'true',
         retryAttempts: 3,
         retryDelay: 2000,
       }),
