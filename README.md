@@ -2,66 +2,140 @@
 
 Prueba técnica full-stack: API en NestJS, Front en Next.js y PostgreSQL.
 
-> Estado: en construcción. Cada sección se completa a medida que avanzan las fases
-> descritas en `ia/planes/plan-inicial.md`.
+> Estado: la API está completa (carga, autenticación, catálogo y productos). El Front y
+> `/health` se documentan aquí cuando existan (fases 5 y 6 de `ia/planes/plan-inicial.md`).
 
 ## Requisitos
 
 Node 20 o 22 LTS, npm, Docker con Compose v2 y los puertos 5432, 3000 y 3001 libres.
 
-## Base de datos
+## Cómo levantarlo
 
 ```bash
+# 1. Base de datos (desde la raíz del repo; el .env ya está versionado)
 docker compose up -d
-docker compose ps   # el servicio db debe aparecer como (healthy)
+docker compose ps          # el servicio db debe aparecer como (healthy)
+
+# 2. API
+cd api
+npm install
+npm run migration:run      # crea el esquema
+npm run load               # carga inicial desde data/productos.csv
+npm run start:dev          # API en http://localhost:3000
 ```
 
-## Migraciones
+El Front (puerto 3001) se añade en la fase 5.
+
+## Carga inicial
+
+Se puede ejecutar por comando o por endpoint (público, sin token):
+
+```bash
+cd api && npm run load
+curl -X POST http://localhost:3000/load
+```
+
+Es idempotente: repetirla no duplica datos. Devuelve un resumen con los registros creados,
+actualizados e iguales, las filas rechazadas con su motivo, los UPC repetidos resueltos y
+los avisos. Con `data/productos.csv` da 112 productos, 5 categorías, 17 subcategorías y
+5 filas rechazadas (ver «Supuestos y decisiones»).
+
+## Credenciales y ejemplo de login
+
+| Usuario | Contraseña | Rol |
+|---|---|---|
+| `admin@prueba.local` | `Admin123!` | admin: consultar, crear, editar y eliminar |
+| `manager@prueba.local` | `Manager123!` | manager: solo consultar |
+
+```bash
+curl 'http://localhost:3000/auth/login?username=admin@prueba.local&password=Admin123!' \
+  -H 'X-Jwt-Secret: solo-para-pruebas-no-usar-en-produccion'
+# {"accessToken":"eyJhbGciOiJIUzI1NiIs..."}
+```
+
+Usa comillas simples: en zsh el `!` entre comillas dobles se interpreta como historial.
+
+## Endpoints
+
+Todas las peticiones pueden llevar el header `X-Jwt-Secret`. En las consultas (GET) el token va
+en `Authorization: Bearer <token>`; al crear, editar y eliminar va en el body (campo `token`),
+aunque también se acepta `Authorization`.
+
+| Método | Ruta | Descripción | Token | Rol |
+|---|---|---|---|---|
+| GET | `/auth/login?username=&password=` | Devuelve `{ accessToken }` | No | — |
+| GET | `/products` | Lista todos los productos | Sí | admin, manager |
+| GET | `/products/:id` | Detalle de un producto | Sí | admin, manager |
+| POST | `/products` | Crea un producto | Sí | admin |
+| PUT / PATCH | `/products/:id` | Actualiza un producto | Sí | admin |
+| GET | `/products/:id/delete` | Elimina (enlace de la tabla) | Sí | admin |
+| DELETE | `/products/:id` | Elimina | Sí | admin |
+| GET | `/categories` | Lista las categorías | Sí | admin, manager |
+| GET | `/categories/:code/subcategories` | Subcategorías de una categoría | Sí | admin, manager |
+| POST | `/load` | Carga inicial | No | — |
+
+Cuerpo de `POST` y `PUT`/`PATCH` (obligatorios: `upcCode`, `categoryCode`, `subCategoryCode`):
+
+```json
+{
+  "upcCode": "012345678905",
+  "upcDescription": "Jugo de naranja 1L",
+  "categoryCode": "BEB",
+  "subCategoryCode": "BEB-JUG",
+  "dateAdded": "2026-01-15T14:30:00Z",
+  "addedBy": "admin@prueba.local",
+  "updatedDate": "2026-01-15T14:30:00Z",
+  "modifiedBy": "admin@prueba.local",
+  "token": "<accessToken>"
+}
+```
+
+Errores: 400 (validación), 401 (sin token o inválido), 403 (rol insuficiente), 404 (no existe)
+y 409 (UPC repetido), con el formato `statusCode`, `message`, `error`, `path`, `timestamp` y,
+si `EXPOSE_ERROR_DETAILS=true`, `detail` en errores inesperados.
+
+## Pruebas
 
 Con la base de datos arriba:
 
 ```bash
 cd api
-npm install
-npm run migration:run      # crea el esquema
-npm run migration:revert   # revierte la última migración
-npm run test:e2e           # prueba el esquema contra PostgreSQL real
+npm test            # unitarias: carga, autenticación, guards, reglas de productos, filtro de errores
+npm run test:e2e    # contra PostgreSQL real: esquema, carga, login, guards, catálogo y productos
+npm run lint && npm run format:check && npm run build
 ```
 
-## Carga inicial
+Las pruebas e2e crean y eliminan sus propias bases de datos; no tocan `productos_upc`.
 
-Con la base de datos arriba y las migraciones aplicadas:
+## Migraciones
 
 ```bash
 cd api
-npm run load                               # por comando
-curl -X POST http://localhost:3000/load    # o por endpoint (API en marcha, sin token)
+npm run migration:run      # crea el esquema
+npm run migration:revert   # revierte la última migración
 ```
-
-La carga es idempotente: repetirla no duplica datos. Devuelve un resumen con los registros
-creados, actualizados e iguales, las filas rechazadas (con el motivo), los UPC repetidos
-resueltos y los avisos. Con `data/productos.csv` da 112 productos, 5 categorías,
-17 subcategorías y 5 filas rechazadas.
-
-Crea los usuarios de prueba (contraseñas guardadas con hash, nunca en claro):
-
-| Usuario | Contraseña | Rol |
-|---|---|---|
-| `admin@prueba.local` | `Admin123!` | admin |
-| `manager@prueba.local` | `Manager123!` | manager |
-
-## API, Front y pruebas
-
-Se documentan cuando existan (fases 2 a 6 del plan).
 
 ## Variables de entorno
 
-`.env` está versionado a propósito, porque la prueba lo exige, y solo contiene valores
-de prueba.
+`.env` está versionado a propósito, porque la prueba lo exige, y solo contiene valores de
+prueba. Las variables que usa la API: `DATABASE_URL`, `API_PORT`, `JWT_SECRET`,
+`EXPOSE_ERROR_DETAILS` y, opcionales, `CSV_PATH` y `JWT_EXPIRES_IN_SECONDS` (sin ella el
+token no expira, como pide la prueba).
 
 ## Supuestos y decisiones
 
-Ver `docs/design.md`.
+Detalle y motivos en `docs/design.md`. Lo principal:
+
+- **UPC** como `bigint` único, expuesto siempre con 12 dígitos; la clave natural es el UPC
+  (`Id` del CSV no es único: el 50 aparece dos veces).
+- **Carga:** carga las filas válidas y rechaza, con motivo, las que romperían las reglas del
+  negocio (UPC inválido, categoría o subcategoría vacías, subcategoría de otra categoría).
+  Los UPC repetidos se resuelven quedándose con el registro más reciente.
+- **Contraseñas** guardadas con hash scrypt, no legibles (el PDF las pide legibles).
+- **`X-Jwt-Secret`:** si llega, debe coincidir con el secreto del servidor; el token siempre
+  se firma con el del servidor.
+- **Riesgos aceptados por el enunciado:** token sin expiración, credenciales en la URL del
+  login, borrado por GET, CORS abierto y `.env` versionado.
 
 ## Uso de IA
 

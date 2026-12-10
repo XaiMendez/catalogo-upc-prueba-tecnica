@@ -47,9 +47,7 @@ export async function createProductsApp(databaseName: string): Promise<ProductsA
     providers: [{ provide: APP_FILTER, useClass: AllExceptionsFilter }],
   }).compile();
   const app = moduleRef.createNestApplication();
-  app.useGlobalPipes(
-    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
-  );
+  app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   await app.init();
 
   const http = (): ReturnType<INestApplication['getHttpServer']> => app.getHttpServer();

@@ -13,7 +13,7 @@ Cada regla indica cómo se hace cumplir. Lo que no tiene herramienta se revisa e
 ## NestJS (API)
 
 - Un módulo por dominio. Controllers delgados (HTTP y DTOs); la lógica vive en services.
-- Entradas validadas con DTOs y `class-validator`; `ValidationPipe` global con `whitelist`.
+- Entradas validadas con DTOs y `class-validator`; `ValidationPipe` global con `whitelist` y `transform`.
 - Autenticación y roles con guards y decoradores; errores con un filtro global.
 - Configuración solo vía `ConfigService` y validada al arrancar; nunca `process.env` directo.
 - Sufijos: `*.module.ts`, `*.controller.ts`, `*.service.ts`, `*.dto.ts`, `*.entity.ts`,
