@@ -22,6 +22,37 @@ services:
       timeout: 3s
       retries: 10
 
+  # API en contenedor (opcional): docker compose --profile app up -d --build
+  # Aplica las migraciones al arrancar; la carga inicial se hace después con POST /load.
+  # No la levantes junto a `npm run start:dev`: ambas usan el puerto 3000.
+  api:
+    build: ./api
+    container_name: prueba-upc-api
+    profiles: ["app"]
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      API_PORT: 3000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-prueba}:${POSTGRES_PASSWORD:-prueba123}@db:5432/${POSTGRES_DB:-productos_upc}
+      JWT_SECRET: ${JWT_SECRET:-solo-para-pruebas-no-usar-en-produccion}
+      EXPOSE_ERROR_DETAILS: ${EXPOSE_ERROR_DETAILS:-true}
+      RUN_MIGRATIONS: "true"
+      CSV_PATH: /data/productos.csv
+    ports:
+      - "${API_PORT:-3000}:3000"
+    volumes:
+      - ./data:/data:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      # wget falla con 503, así que una base caída marca el contenedor como unhealthy.
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/health || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+
   # Opcional: cliente web para inspeccionar la base de datos.
   # Se levanta con: docker compose --profile tools up -d
   adminer:

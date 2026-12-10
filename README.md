@@ -2,8 +2,8 @@
 
 Prueba técnica full-stack: API en NestJS, Front en Next.js y PostgreSQL.
 
-> Estado: la API está completa (carga, autenticación, catálogo y productos). El Front y
-> `/health` se documentan aquí cuando existan (fases 5 y 6 de `ia/planes/plan-inicial.md`).
+> Estado: API completa (carga, autenticación, catálogo, productos y `/health`) y Front con login,
+> listado, detalle, formulario y eliminación.
 
 ## Requisitos
 
@@ -22,9 +22,29 @@ npm install
 npm run migration:run      # crea el esquema
 npm run load               # carga inicial desde data/productos.csv
 npm run start:dev          # API en http://localhost:3000
+
+# 3. Front (en otra terminal)
+cd web
+npm install
+npm run dev                # Front en http://localhost:3001
 ```
 
-El Front (puerto 3001) se añade en la fase 5.
+El Front lee `NEXT_PUBLIC_API_URL` y `NEXT_PUBLIC_JWT_SECRET` del `.env` de la raíz y envía el
+secreto en el header `X-Jwt-Secret` en cada petición. Entra con `admin@prueba.local` o
+`manager@prueba.local` (ver credenciales abajo).
+
+## Front
+
+- **Login y logout:** el token se guarda en `localStorage` y se descarta al cerrar sesión.
+- **Listado:** tabla con descripción, UPC, categoría, subcategoría, fecha de alta y de modificación,
+  con búsqueda. El detalle de cada producto está en `/products/:id`.
+- **Admin:** crear, editar y eliminar (con confirmación). El UPC repetido se avisa antes de enviar,
+  revisando el listado completo, y también si la API responde 409.
+- **Formulario:** categoría y subcategoría se eligen de listas; al cambiar la categoría se recargan
+  las subcategorías y se limpia la selección. Alta, modificación y usuarios se muestran y se envían.
+- **Manager:** solo ve el listado y el detalle; no aparecen crear, editar ni eliminar, y la API
+  responde 403 si lo intenta directamente.
+- El token va en `Authorization` en las consultas y en el body (`token`) al crear, editar y eliminar.
 
 ## Carga inicial
 
@@ -39,6 +59,23 @@ Es idempotente: repetirla no duplica datos. Devuelve un resumen con los registro
 actualizados e iguales, las filas rechazadas con su motivo, los UPC repetidos resueltos y
 los avisos. Con `data/productos.csv` da 112 productos, 5 categorías, 17 subcategorías y
 5 filas rechazadas (ver «Supuestos y decisiones»).
+
+## Salud y Docker
+
+`GET /health` responde 200 con `{ status: "ok", database: { status: "up", latencyMs }, uptimeSeconds,
+timestamp }` y 503 con `status: "error"` si la base de datos no responde en 2 segundos. Es público
+porque lo usa el healthcheck de Docker.
+
+La API también puede correr en un contenedor, con el healthcheck definido en `docker-compose.yml`
+(perfil `app`, para que `docker compose up -d` siga levantando solo la base de datos):
+
+```bash
+docker compose --profile app up -d --build
+docker compose ps                         # api y db deben aparecer como (healthy)
+curl -X POST http://localhost:3000/load   # carga inicial; las migraciones corren al arrancar
+```
+
+No la levantes junto a `npm run start:dev`: ambas usan el puerto 3000.
 
 ## Credenciales y ejemplo de login
 
@@ -73,6 +110,12 @@ aunque también se acepta `Authorization`.
 | GET | `/categories` | Lista las categorías | Sí | admin, manager |
 | GET | `/categories/:code/subcategories` | Subcategorías de una categoría | Sí | admin, manager |
 | POST | `/load` | Carga inicial | No | — |
+| GET | `/health` | Estado de la API y de la base de datos (200 o 503) | No | — |
+
+**Colección de Postman:** importa `docs/postman/catalogo-upc.postman_collection.json` (también sirve en
+Insomnia). Ejecuta primero *Auth > Login admin*, que guarda el token; todas las peticiones envían
+`X-Jwt-Secret` y, en crear, editar y eliminar, el token va en el body. Las variables `baseUrl` y
+`jwtSecret` se cambian en la propia colección.
 
 Cuerpo de `POST` y `PUT`/`PATCH` (obligatorios: `upcCode`, `categoryCode`, `subCategoryCode`):
 
@@ -119,8 +162,9 @@ npm run migration:revert   # revierte la última migración
 
 `.env` está versionado a propósito, porque la prueba lo exige, y solo contiene valores de
 prueba. Las variables que usa la API: `DATABASE_URL`, `API_PORT`, `JWT_SECRET`,
-`EXPOSE_ERROR_DETAILS` y, opcionales, `CSV_PATH` y `JWT_EXPIRES_IN_SECONDS` (sin ella el
-token no expira, como pide la prueba).
+`EXPOSE_ERROR_DETAILS` y, opcionales, `CSV_PATH`, `RUN_MIGRATIONS` (aplica las migraciones al
+arrancar, lo usa el contenedor) y `JWT_EXPIRES_IN_SECONDS` (sin ella el token no expira, como pide
+la prueba).
 
 ## Supuestos y decisiones
 

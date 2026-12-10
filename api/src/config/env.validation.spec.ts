@@ -26,6 +26,11 @@ describe('validateEnv', () => {
     );
   });
 
+  it('acepta RUN_MIGRATIONS opcional y rechaza valores que no son true o false', () => {
+    expect(validateEnv({ ...valid, RUN_MIGRATIONS: 'true' }).RUN_MIGRATIONS).toBe('true');
+    expect(() => validateEnv({ ...valid, RUN_MIGRATIONS: 'si' })).toThrow('RUN_MIGRATIONS');
+  });
+
   it('rechaza un JWT_SECRET demasiado corto', () => {
     expect(() => validateEnv({ ...valid, JWT_SECRET: 'corto' })).toThrow('JWT_SECRET');
   });

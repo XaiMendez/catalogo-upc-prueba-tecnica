@@ -9,6 +9,14 @@ La API se organiza por dominio, cada uno con su módulo: `auth`, `catalog`, `pro
 service → repositorio TypeORM, con DTOs validados en el borde. Las reglas de integridad
 (UPC único, subcategoría de su categoría) viven también en la base de datos.
 
+## Salud y despliegue
+
+`GET /health` es público y comprueba la base de datos con un `SELECT 1` y un tope de 2 segundos;
+responde 503 si falla y no expone el motivo. La API tiene `Dockerfile` (compilación y ejecución en
+etapas, usuario sin privilegios) y un servicio `api` en `docker-compose.yml` bajo el perfil `app`,
+con healthcheck sobre `/health`. El contenedor no trae `ts-node`, por eso `RUN_MIGRATIONS=true`
+aplica las migraciones al arrancar con las clases ya compiladas.
+
 ## Modelo de datos
 
 - `categories(code PK, name)`
@@ -56,4 +64,4 @@ CRUD de categorías y subcategorías, administración de usuarios.
 ## Con más tiempo
 
 Expiración y revocación de tokens, `POST /auth/login`, `DELETE` como única vía de
-borrado, rate limiting, paginación del listado y despliegue.
+borrado, rate limiting, paginación del listado, documentación OpenAPI (Swagger) y despliegue.
