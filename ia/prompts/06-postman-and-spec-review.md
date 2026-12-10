@@ -30,7 +30,18 @@ añadir una colección de Postman para que el evaluador pueda probar la API sin 
   filas inválidas): la revisión las confirmó como decisiones conscientes y están justificadas en
   `docs/design.md`.
 
-## Qué no se pudo verificar al escribirlo
+## Qué se corrigió tras ejecutarla
 
-La colección no se importó en Postman: se comprobó que fuera un JSON válido y que las rutas, cabeceras
-y campos coincidieran con la API.
+Se ejecutaron las 19 peticiones de la colección, en orden, contra la API real desde el navegador
+(no se importó en Postman). Esa ejecución destapó dos fallos de la primera versión, que se corrigieron:
+
+- *Login manager* sobrescribía el token del admin y las peticiones de escritura siguientes daban 403.
+  Ahora solo guarda `managerToken`, y una petición nueva comprueba el 403 del manager.
+- `productId` empezaba en `1`, un id que no existe en la base. Ahora lo guarda *Listar productos*.
+
+Además, *Eliminar* hace un `DELETE` real (200) y la ruta `GET /products/:id/delete` se prueba sobre el
+id ya eliminado (404). Tras los cambios, las 19 peticiones dieron el código esperado.
+
+## Qué no se pudo verificar
+
+La importación en la aplicación de Postman o Insomnia.
