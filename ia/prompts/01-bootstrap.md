@@ -4,12 +4,14 @@
 
 ## Qué se pidió
 
-Revisar la prueba técnica, proponer un plan por fases y escribir la estructura inicial
-(raíz del repo, CI, documentación, script de conteos y esqueleto de la API).
+Revisar el enunciado de la prueba (PDF, CSV, `docker-compose.yml` y `.env.example`), proponer un plan
+por fases que deje los extras para el final y escribir la estructura inicial: raíz del repositorio,
+CI, documentación, un script que calcula los conteos esperados del CSV y el esqueleto de la API.
 
 ## Qué se aceptó
 
-- El plan por fases y el flujo `tareas → develop → main` con commits en inglés.
+- El plan por fases y el flujo de trabajo: una rama por tarea, integrada con un PR (merge commit,
+  sin squash) en `develop` y de ahí a `main`, con commits en inglés en formato Conventional Commits.
 - El análisis del CSV (112 productos, 5 filas rechazadas) y su script independiente.
 - El esqueleto de la API con TypeScript estricto y ESLint.
 
@@ -24,5 +26,4 @@ Revisar la prueba técnica, proponer un plan por fases y escribir la estructura 
 
 ## Qué se descartó
 
-- Línea de co-autoría de la IA en los commits (decisión del autor).
 - Firmar commits con una identidad distinta a la del autor.
