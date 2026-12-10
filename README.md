@@ -29,9 +29,22 @@ npm install
 npm run dev                # Front en http://localhost:3001
 ```
 
+> **Orden importante:** `npm run migration:run` crea las tablas y debe ejecutarse **antes** de
+> `npm run load`. Sin él, la carga falla con `relation "categories" does not exist`.
+
 El Front lee `NEXT_PUBLIC_API_URL` y `NEXT_PUBLIC_JWT_SECRET` del `.env` de la raíz y envía el
 secreto en el header `X-Jwt-Secret` en cada petición. Entra con `admin@prueba.local` o
 `manager@prueba.local` (ver credenciales abajo).
+
+### Problemas comunes
+
+| Síntoma | Causa y solución |
+|---|---|
+| `relation "categories" does not exist` | Faltan las migraciones: ejecuta `npm run migration:run` en `api/` antes de la carga. |
+| La API no arranca: puerto 3000 ocupado | Puede estar corriendo el contenedor `api`: `docker compose --profile app down`. |
+| El Front dice «No se pudo conectar con la API» | La API no está levantada en `http://localhost:3000`: revisa `curl http://localhost:3000/health`. |
+| `db` no aparece como `(healthy)` | Espera unos segundos y repite `docker compose ps`; si el puerto 5432 está ocupado, libéralo. |
+| Quieres empezar de cero | `docker compose down -v` borra la base; vuelve a ejecutar migraciones y carga. |
 
 ## Front
 
