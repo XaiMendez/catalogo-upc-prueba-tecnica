@@ -70,9 +70,7 @@ describe('guards de autenticación y roles', () => {
       controllers: [ProbeController],
     }).compile();
     app = moduleRef.createNestApplication();
-    app.useGlobalPipes(
-      new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
-    );
+    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
     await app.init();
   });
 
@@ -128,11 +126,12 @@ describe('guards de autenticación y roles', () => {
     expect(response.body).toEqual({ name: 'Leche' });
   });
 
-  it('el DTO sigue rechazando campos de más que no son el token', async () => {
-    await request(server())
+  it('ignora los campos desconocidos sin fallar y sin dejarlos pasar', async () => {
+    const response = await request(server())
       .post('/probe/echo')
       .set('Authorization', `Bearer ${admin}`)
-      .send({ name: 'Leche', extra: true })
-      .expect(400);
+      .send({ name: 'Leche', extra: true, id: 99 })
+      .expect(201);
+    expect(response.body).toEqual({ name: 'Leche' });
   });
 });

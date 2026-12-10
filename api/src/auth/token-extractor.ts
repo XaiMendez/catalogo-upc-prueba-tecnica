@@ -22,7 +22,7 @@ export function extractToken(source: TokenSource): string | undefined {
   return undefined;
 }
 
-/** Quita `token` del cuerpo para que los DTO con `forbidNonWhitelisted` no lo rechacen. */
+/** Quita `token` del cuerpo para que no llegue a los DTO ni a los servicios. */
 export function stripBodyToken(body: unknown): void {
   if (typeof body === 'object' && body !== null && 'token' in body) {
     delete (body as { token?: unknown }).token;

@@ -13,8 +13,8 @@ HU-01 a HU-04 (obligatorias) y extras HU-E1 (pruebas), HU-E2 (`/health`) y HU-E3
 | Tema | Decisión |
 |---|---|
 | Contraseñas | scrypt de `node:crypto` (sustituye a bcrypt: sin dependencias nuevas); el PDF las pide legibles y se documenta como desviación |
-| `X-Jwt-Secret` | Se acepta solo si coincide con el secreto del servidor |
-| Token | `Authorization` o `body.token`; además `DELETE /products/:id` |
+| `X-Jwt-Secret` | Si llega, debe coincidir con el secreto del servidor; el token siempre se firma con el del servidor |
+| Token | `Authorization` o `body.token`; sin expiración; `GET /auth/login` como pide el PDF; además `DELETE /products/:id` |
 | UPC | `bigint` con `UNIQUE`; se muestra con 12 dígitos |
 | Fechas | `timestamptz`; ISO UTC sin milisegundos en la API |
 | Carga del CSV | Rechaza filas inválidas y reporta; upsert por UPC |
