@@ -35,3 +35,5 @@ confirmación, y vista restringida para el rol manager.
 
 El entorno de trabajo no tenía red para instalar dependencias, así que el Front se revisó con el
 formateador y un análisis de sintaxis, y se compila y prueba a mano en la máquina del autor.
+
+Después, en la máquina del autor, `npm run lint`, `format:check` y `build` del Front pasaron sin errores.

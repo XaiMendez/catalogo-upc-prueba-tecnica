@@ -31,3 +31,5 @@ healthcheck en `docker-compose.yml`.
 
 El entorno de trabajo no tenía Docker, así que la imagen y el servicio del compose se revisaron
 solo por lectura. `/health` se probó con pruebas unitarias y e2e contra PostgreSQL real.
+
+Después se ejecutó la suite e2e completa contra PostgreSQL real (7 suites, 57 tests, todas en verde).
